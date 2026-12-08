@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Filament Moisture Exposure Calculator</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f5f9;--card:#fff;--ink:#172b40;--muted:#536579;--line:#dce4ed;--accent:#204e80}
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);margin:0}main{max-width:850px;margin:35px auto;padding:0 16px 30px}h1{font-size:clamp(25px,5vw,36px);margin:0 0 8px;line-height:1.15}p{line-height:1.55;color:var(--muted)}section{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:24px;margin:18px 0}h2{font-size:18px;margin:0 0 18px}.fields,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}label{display:block;font-size:13px;font-weight:650}input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:10px;width:100%;margin-top:6px}button{cursor:pointer;color:var(--accent);font-weight:650;width:auto} .pair{display:grid;grid-template-columns:1fr 90px;gap:8px}.metric{border-top:1px solid var(--line);padding-top:12px}.metric small{display:block;color:var(--muted);margin-bottom:6px}.metric strong{font-size:24px;overflow-wrap:anywhere}#status{font-size:26px;font-weight:750;margin:0 0 6px}.good{color:#18804e}.marginal{color:#a66a09}.dry{color:#bc4c26}.bar{height:12px;border-radius:6px;display:flex;position:relative;margin:24px 0 10px;background:linear-gradient(to right,#72b8d9 0 34.95%,#e9c96f 34.95% 50%,#e89e78 50% 100%)}#marker{position:absolute;width:4px;height:20px;top:-4px;background:var(--ink);border-radius:3px;transform:translateX(-50%)}.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}details{font-size:14px;color:var(--muted);line-height:1.6}summary{cursor:pointer;font-weight:650;color:var(--ink)}footer{font-size:12px;color:var(--muted)}@media(max-width:540px){section{padding:17px}.fields{grid-template-columns:1fr}.metric strong{font-size:20px}}@media(prefers-color-scheme:dark){:root{--bg:#121a23;--card:#1b2633;--ink:#e2ebf5;--muted:#a9b8c8;--line:#3b4a5b;--accent:#a6cfff}.good{color:#83d6a2}.marginal{color:#efc26e}.dry{color:#ffac89}}
+
+.control{min-width:0}.control label{font-size:13px;font-weight:650}.control input[type=range]{display:block;width:100%;padding:0;border:0;height:24px;margin:12px 0 2px;accent-color:var(--accent);cursor:pointer}.scale{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted);margin-bottom:3px}.hint{font-size:11px;color:var(--muted);margin-top:4px}.version{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}.actions{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.actions button{margin-top:0}.tick{position:absolute;top:17px;transform:translateX(-50%);font-size:10px;color:var(--muted)}.bar{margin-bottom:29px}.legend{gap:12px}
+</style>
+<main><div class="version">Version 1.1 · Interactive sliders</div><h1>Filament moisture exposure calculator</h1><p>Estimate how long initially dry filament can be exposed to room air before reaching the model's print-moisture limit.</p>
+<section><h2>Exposure conditions</h2><div class="fields">
+<label>Filament<select id="mat"><option value="0">ABS / ASA</option><option value="1">PLA</option><option value="2" selected>PETG</option><option value="3">TPU 95A</option><option value="4">PC</option><option value="5">Nylon PA6/66</option></select></label>
+<div class="control"><label for="diam">Filament diameter (mm)</label><input id="diam" type="number" min="1.5" max="3" step="0.01" value="1.75"><input id="diamRange" type="range" min="1.5" max="3" step="0.01" value="1.75" aria-label="Filament diameter slider"><div class="scale"><span>1.5 mm</span><span>3.0 mm</span></div></div>
+<div class="control"><label for="rh">Relative humidity (%)</label><input id="rh" type="number" min="0" max="100" step="1" value="50"><input id="rhRange" type="range" min="0" max="100" step="1" value="50" aria-label="Relative humidity slider"><div class="scale"><span>0%</span><span>50%</span><span>100%</span></div></div>
+<div class="control"><label for="temp">Air temperature</label><div class="pair"><input id="temp" type="number" min="0" max="40" step="any" value="22"><select id="tu" aria-label="Temperature unit"><option>°C</option><option>°F</option></select></div><input id="tempRange" type="range" min="0" max="40" step="0.1" value="22" aria-label="Air temperature slider"><div class="scale"><span id="tempLow">0°C</span><span id="tempHigh">40°C</span></div></div>
+<div class="control"><label for="time">Time exposed</label><div class="pair"><input id="time" type="number" min="0" step="any" value="12"><select id="unit" aria-label="Exposure time unit"><option value="0.0166666666666667">min</option><option value="1" selected>hours</option><option value="24">days</option><option value="168">weeks</option></select></div><input id="timeRange" type="range" min="0" max="1000" step="1" aria-label="Exposure time slider, logarithmic"><div class="scale"><span>0</span><span>365 days</span></div><div class="hint">Logarithmic slider, 0–365 days; type any nonnegative time for exact values.</div></div>
+<div class="actions"><button id="example">Load chart example</button><button id="reset">Reset</button></div></div></section>
+<section aria-live="polite"><h2>Estimated print readiness</h2><div id="status"></div><p id="advice"></p><div class="bar"><span id="marker"></span><span class="tick" style="left:0%;transform:none">0.01</span><span class="tick" style="left:25%">0.1</span><span class="tick" style="left:34.95%">0.25</span><span class="tick" style="left:50%">1</span><span class="tick" style="left:75%">10</span><span class="tick" style="left:100%;transform:translateX(-100%)">100</span></div><div class="legend"><span>Good</span><span>Marginal</span><span>Dry before printing</span></div><p style="font-size:12px">Logarithmic usability scale: 0.01–100. Boundaries: 0.25 and 1.</p><div class="results">
+<div class="metric"><small>Time to print limit</small><strong id="limit"></strong></div><div class="metric"><small>Time remaining</small><strong id="remaining"></strong></div>
+<div class="metric"><small>Usability ratio</small><strong id="ratio"></strong></div><div class="metric"><small>Safe humidity threshold</small><strong id="safe"></strong></div>
+<div class="metric"><small>Estimated moisture (wt%)</small><strong id="water"></strong></div><div class="metric"><small>Print moisture limit (wt%)</small><strong id="wl"></strong></div></div></section>
+<section><details><summary>Model, assumptions and limitations</summary><p>Based on the parameters in Fred Thomas's 2026 FDM 3D Print Filament Moisture Exposure Tolerance Nomograph. Uses radial Fickian diffusion into a bare cylinder, initially dry, with an Arrhenius activation energy of 40 kJ/mol and the table's diffusivities at 22°C. The chart does not specify its humidity sorption equation: this implementation uses a power law fitted to each material's stated uptake at 50% RH and safe RH threshold. At or below the threshold, no finite time to the print limit is predicted. Near-zero exposure is evaluated with the short-time cylinder approximation. Temperature range 0–40°C and diameter 1.5–3.0 mm follow the chart; very high humidity may be an extrapolation.</p><p>Generic materials only. Actual wound spools, filled polymers, additives, prior moisture, and varying humidity can behave differently. The limits are model estimates, not guarantees or drying instructions. Use a manufacturer's drying recommendations for your exact filament.</p></details></section><footer>Independent calculator derived from the supplied nomograph; not an official calculator by its author.</footer></main>
+<script>
+const mats=[[.0042,.06,.10,73],[.0071,.37,.50,68],[.0034,.35,.30,43],[.0038,.46,.30,38],[.0047,.28,.15,27],[.0010,2.70,.50,18]];
+const roots=[2.40482556, 5.52007811, 8.65372791, 11.79153444, 14.93091771, 18.07106397, 21.21163663, 24.35247153, 27.49347913, 30.63460647, 33.77582021, 36.91709835, 40.05842576, 43.19979171, 46.34118837, 49.4826099, 52.62405184, 55.76551076, 58.90698393, 62.04846919, 65.1899648, 68.33146933, 71.4729816, 74.61450064, 77.75602563, 80.89755587, 84.03909078, 87.18062984, 90.32217264, 93.46371878, 96.60526795, 99.74681986, 102.88837425, 106.02993092, 109.17148965, 112.31305028, 115.45461265, 118.59617663, 121.73774209, 124.87930891, 128.02087701, 131.16244628, 134.30401664, 137.44558802, 140.58716035, 143.72873357, 146.87030763, 150.01188246];
+const $=x=>document.getElementById(x);
+function uptake(x){if(x<=0)return 0;if(x<.0005)return 4*Math.sqrt(x/Math.PI)-x;return Math.max(0,1-roots.reduce((s,a)=>s+4/(a*a)*Math.exp(-a*a*x),0))}
+function duration(h){if(!isFinite(h))return 'No finite limit';if(h===0)return '0 h';if(h<1)return (h*60).toPrecision(2)+' min';if(h<48)return h.toFixed(1)+' h';if(h<24*60)return (h/24).toFixed(1)+' days';return (h/(24*7)).toFixed(1)+' weeks'}
+function update(){
+const [d,u,l,s]=mats[+$('mat').value];const dia=+$('diam').value,rh=+$('rh').value,c=$('tu').value==='°F'?(+$('temp').value-32)*5/9:+$('temp').value,h=+$('time').value*+$('unit').value;
+const valid=['diam','rh','temp','time'].every(k=>$(k).value.trim()!=='')&&[dia,rh,c,h].every(Number.isFinite)&&dia>=1.5&&dia<=3&&rh>=0&&rh<=100&&c>=0&&c<=40&&h>=0;
+if(!valid){$('status').textContent='Check your inputs';$('status').className='';$('advice').textContent='Use 1.5–3 mm diameter, 0–100% RH, 0–40°C (32–104°F), and nonnegative exposure.';for(const k of ['limit','remaining','ratio','safe','water','wl'])$(k).textContent='—';$('marker').style.display='none';return}
+const power=Math.log(l/u)/Math.log(s/50),eq=u*Math.pow(rh/50,power),rate=d*Math.exp(40000/8.314*(1/295.15-1/(c+273.15)))/Math.pow(dia/2,2);
+let t=Infinity;
+if(rh>s){let low=0,high=1;const target=l/eq;while(uptake(high)<target&&high<128)high*=2;for(let i=0;i<65;i++){let mid=(low+high)/2;if(uptake(mid)<target)low=mid;else high=mid}t=(low+high)/2/rate}
+const ratio=isFinite(t)?h/t:0,water=eq*uptake(rate*h);
+$('status').textContent=ratio>=1?'Dry before printing':ratio>=.25?'Marginal':'Good';$('status').className=ratio>=1?'dry':ratio>=.25?'marginal':'good';
+$('advice').textContent=!isFinite(t)?'At or below the modeled safe humidity threshold.':ratio>=1?'At or past the estimated print limit.':ratio>=.25?'Approaching the estimated print limit.':'Below one quarter of the estimated print limit.';
+$('marker').style.display='block';$('marker').style.left=(Math.max(0,Math.min(1,(Math.log10(Math.max(.01,ratio))+2)/4))*100)+'%';
+$('limit').textContent=duration(t);$('remaining').textContent=duration(Math.max(0,t-h));$('ratio').textContent=ratio.toPrecision(3);$('safe').textContent=s+'% RH';$('water').textContent=water.toFixed(3)+'%';$('wl').textContent=l.toFixed(2)+'%';
+}
+let lastUnit='°C';
+const MAX_H=365*24, SCALE=Math.log1p(MAX_H*60);
+const sliderToHours=v=>Math.expm1(v/1000*SCALE)/60;
+const hoursToSlider=h=>Math.round(1000*Math.log1p(Math.min(MAX_H,Math.max(0,h))*60)/SCALE);
+const rounded=v=>Number(v.toPrecision(7));
+function sync(){
+  for(const k of ['diam','rh'])if($(k).value!=='')$(k+'Range').value=$(k).value;
+  const f=$('tu').value==='°F';
+  $('tempRange').min=$('temp').min=f?32:0;
+  $('tempRange').max=$('temp').max=f?104:40;
+  $('tempLow').textContent=f?'32°F':'0°C';$('tempHigh').textContent=f?'104°F':'40°C';
+  if($('temp').value!=='')$('tempRange').value=$('temp').value;
+  if($('time').value!=='')$('timeRange').value=hoursToSlider(+$('time').value*+$('unit').value);
+  $('timeRange').setAttribute('aria-valuetext',duration(+$('time').value*+$('unit').value));
+  update();
+}
+$('tu').addEventListener('change',()=>{let v=+$('temp').value;if($('tu').value!==lastUnit&&$('temp').value!=='')$('temp').value=rounded(lastUnit==='°C'?v*9/5+32:(v-32)*5/9);lastUnit=$('tu').value;sync()});
+for(const id of ['mat','diam','rh','temp','time','unit'])$(id).addEventListener('input',sync);
+for(const id of ['diam','rh','temp'])$(id+'Range').addEventListener('input',()=>{$(id).value=$(id+'Range').value;sync()});
+$('timeRange').addEventListener('input',()=>{$('time').value=rounded(sliderToHours(+$('timeRange').value)/+$('unit').value);sync()});
+function preset(mat){for(const [k,v] of Object.entries({mat,diam:'1.75',rh:'50',temp:'22',tu:'°C',time:'12',unit:'1'}))$(k).value=v;lastUnit='°C';sync()}
+$('example').onclick=()=>preset('5');$('reset').onclick=()=>preset('2');sync();
+</script></html>
